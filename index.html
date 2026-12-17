@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#f6fbff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="远处点歌">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<title>远处点歌 · 手机点歌台</title>
+<style>
+  .set-row.tap { cursor: pointer; }
+  .set-row.tap:active { opacity: .6; }
+  .banner { display: none; margin: 0 0 14px; padding: 13px 15px; border-radius: 16px;
+    background: #fff6e8; color: #9a6a20; font-size: 12.5px; line-height: 1.7;
+    border: 1px solid #f6e3c4; }
+  .banner.show { display: block; }
+  .banner b { color: #7d5416; }
+</style>
+</head>
+<body>
+<div class="glow glow-a"></div><div class="glow glow-b"></div><div class="noise"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg></span>
+      <div><h1>远处点歌</h1><p>让手机替你按播放键</p></div>
+    </div>
+    <span class="chip" id="statusChip"><i></i><span id="statusText">连接中</span></span>
+  </header>
+
+  <div class="banner" id="setupTip">还没连上电脑。点下面「连接设置」，把 <b>公网地址.txt</b> 里的网址和口令填进来（或直接用带 <b>?key=</b> 的完整网址打开本页）。</div>
+
+  <section class="card now" id="nowCard">
+    <div class="section-label">正在播放</div>
+    <div class="now-row">
+      <div class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9"/></svg></div>
+      <div class="now-text"><div class="now-title" id="nowTitle">读取中…</div><div class="now-sub" id="nowSub">QQ音乐 · 电脑端</div></div>
+      <div class="waves"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-label">点一首歌</div>
+    <div class="input-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+      <input id="song" type="text" placeholder="歌名 / 歌手，例如：晴天" autocomplete="off" maxlength="80">
+      <button class="x-btn" id="clearInput" aria-label="清空">×</button>
+    </div>
+    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg><span>发送点歌</span></button>
+    <div class="feedback" id="feedback">输入歌名，让电脑上的 QQ音乐播放</div>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><span class="section-label">常点清单</span><button class="text-btn" id="editQuick">编辑</button></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head"><span class="section-label">最近点歌</span><button class="text-btn" id="clearHist">清空</button></div>
+    <div class="history" id="history"></div>
+  </section>
+
+  <section class="card settings">
+    <div class="section-label">设置</div>
+    <div class="set-row">
+      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2.2" fill="#f7fbff"/><circle cx="15" cy="16" r="2.2" fill="#f7fbff"/></svg>自动播放第一首</span>
+      <button class="switch on" id="modeSwitch" aria-label="切换播放模式"></button>
+    </div>
+    <div class="set-row tap" id="upstreamRow">
+      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>电脑服务地址</span>
+      <span class="v" id="upVal">未设置</span>
+    </div>
+    <div class="set-row tap" id="keyRow">
+      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>访问口令</span>
+      <span class="v" id="keyVal">未设置</span>
+    </div>
+    <div class="set-row">
+      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4.5"/></svg>控制方式</span>
+      <span class="v" id="uiaVal">—</span>
+    </div>
+    <div class="set-row">
+      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>访问通道</span>
+      <span class="v" id="chanVal">—</span>
+    </div>
+    <div class="set-actions">
+      <button class="ghost" id="connBtn">连接设置</button>
+      <button class="ghost" id="testBtn">测试连接</button>
+      <button class="ghost" id="consoleBtn">高级控制台</button>
+    </div>
+    <div class="ios-tip" id="iosTip">在 Safari 点击底部「分享」→「添加到主屏幕」，就能像 App 一样打开。</div>
+  </section>
+
+  <footer>远处点歌 · Cloudflare Pages 版</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

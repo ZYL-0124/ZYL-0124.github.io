@@ -1,0 +1,230 @@
+/* 远处点歌 · Cloudflare Pages 版（原生 JS，无依赖）
+   页面部署在 Cloudflare，数据来自你自己电脑上的点歌服务。
+   - 直连模式：在「连接设置」里填电脑服务的公网地址 + 口令
+   - 代理模式：用 Wrangler/Git 部署时 functions/ 生效，留空地址即走同源 /api
+*/
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const DEFAULTS = ['晴天', '七里香', '稻香', '那些年', '起风了', '孤勇者'];
+  const QKEY = 'yuanchu.quick.v1';
+  const KKEY = 'yuanchu.key';
+  const UKEY = 'yuanchu.upstream';
+  let busy = false, toastTimer = null;
+
+  const qp = new URLSearchParams(location.search);
+  // 支持 ?key= 口令、?up=电脑服务地址、?src=公网地址.txt 里的完整网址
+  if (qp.get('key')) localStorage.setItem(KKEY, qp.get('key').trim());
+  if (qp.get('up')) saveUp(qp.get('up'));
+  if (qp.get('src')) {
+    try {
+      const u = new URL(qp.get('src'));
+      saveUp(u.origin);
+      if (u.searchParams.get('key')) localStorage.setItem(KKEY, u.searchParams.get('key').trim());
+    } catch (e) { /* 忽略非法地址 */ }
+  }
+  if (qp.get('key') || qp.get('up') || qp.get('src')) history.replaceState(null, '', location.pathname);
+
+  function getUp() {
+    return (localStorage.getItem(UKEY) || '').trim().replace(/\/+$/, '');
+  }
+  function saveUp(v) {
+    v = (v || '').trim();
+    if (!v) { localStorage.removeItem(UKEY); return; }
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { localStorage.setItem(UKEY, new URL(v).origin); } catch (e) { /* ignore */ }
+  }
+  const getKey = () => localStorage.getItem(KKEY) || '';
+  const base = () => getUp();
+
+  function api(p, retried) {
+    const sep = p.indexOf('?') >= 0 ? '&' : '?';
+    return fetch(base() + p + sep + 'key=' + encodeURIComponent(getKey()), { cache: 'no-store' })
+      .then(async r => {
+        const j = await r.json().catch(() => ({}));
+        if ((r.status === 401 || j.need_key) && !retried) {
+          const v = prompt('请输入访问口令（公网地址.txt 里可查看）：', getKey());
+          if (v && v.trim()) { localStorage.setItem(KKEY, v.trim()); showConn(); return api(p, true); }
+          throw new Error('需要访问口令');
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return j;
+      });
+  }
+
+  function toast(text) {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+  function say(text, cls) {
+    const f = $('feedback');
+    f.textContent = text;
+    f.className = 'feedback' + (cls ? ' ' + cls : '');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function quick() {
+    try {
+      const v = JSON.parse(localStorage.getItem(QKEY));
+      if (Array.isArray(v)) return v.slice(0, 12);
+    } catch (e) { /* ignore */ }
+    return DEFAULTS.slice();
+  }
+  function saveQuick(list) {
+    localStorage.setItem(QKEY, JSON.stringify(list));
+    renderQuick();
+  }
+  function showConn() {
+    const up = getUp();
+    $('upVal').textContent = up ? up.replace(/^https?:\/\//, '') : '同源代理 / 未设置';
+    $('keyVal').textContent = getKey() ? '••••••' : '未设置';
+  }
+
+  function renderQuick() {
+    const list = quick();
+    $('chips').innerHTML = list.length
+      ? list.map(n => '<button class="chip-song" data-n="' + esc(n) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 5v14l11-7z"/></svg>' + esc(n) + '</button>').join('')
+      : '<div class="empty">还没有快捷歌曲，点「编辑」加几首</div>';
+    $('chips').querySelectorAll('.chip-song').forEach(b =>
+      b.addEventListener('click', () => { $('song').value = b.dataset.n; send(b.dataset.n); }));
+  }
+
+  function renderHistory(list) {
+    $('history').innerHTML = list.length
+      ? list.slice(0, 10).map((x, i) =>
+          '<div class="hist-item" data-n="' + esc(x.name) + '">' +
+          '<span class="hist-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="hist-name">' + esc(x.name) + '</span>' +
+          '<span class="hist-time">' + esc(x.time) + '</span>' +
+          '<svg class="hist-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></div>').join('')
+      : '<div class="empty">还没有点过歌，试着点上面第一首</div>';
+    $('history').querySelectorAll('.hist-item').forEach(b =>
+      b.addEventListener('click', () => { $('song').value = b.dataset.n; send(b.dataset.n); }));
+  }
+
+  async function loadStatus() {
+    try {
+      const s = await api('/api/status');
+      const chip = $('statusChip'), txt = $('statusText');
+      chip.className = 'chip ' + (s.qqmusic ? 'on' : 'off');
+      txt.textContent = s.qqmusic ? 'QQ音乐在线' : '未找到 QQ音乐';
+      const title = (s.window || '').trim();
+      $('nowTitle').textContent = title || '暂未播放';
+      $('nowSub').textContent = s.qqmusic ? 'QQ音乐 · 电脑端' : '请先在电脑上打开 QQ音乐';
+      $('nowCard').classList.toggle('playing', !!title);
+      $('modeSwitch').classList.toggle('on', s.mode !== 'search');
+      $('uiaVal').textContent = s.uia ? '无障碍接口' : '坐标模拟';
+      $('chanVal').textContent = 'Cloudflare · ' + location.host;
+      $('setupTip').classList.remove('show');
+      showConn();
+      return s;
+    } catch (e) {
+      const chip = $('statusChip');
+      chip.className = 'chip off';
+      $('statusText').textContent = '服务未连接';
+      $('nowTitle').textContent = '服务未连接';
+      $('setupTip').classList.add('show');
+      showConn();
+      return null;
+    }
+  }
+
+  async function loadHistory() {
+    try { renderHistory(await api('/api/history')); }
+    catch (e) { $('history').innerHTML = '<div class="empty">历史读取失败</div>'; }
+  }
+
+  async function send(name) {
+    name = (name == null ? $('song').value : name).trim();
+    if (!name) { say('先输入歌名', 'err'); $('song').focus(); return; }
+    if (busy) return;
+    busy = true;
+    const btn = $('sendBtn');
+    btn.disabled = true;
+    btn.querySelector('span').textContent = '正在点歌…';
+    say('正在让 QQ音乐搜索《' + name + '》…', 'load');
+    try {
+      const r = await api('/api/song?name=' + encodeURIComponent(name));
+      say(r.msg || (r.ok ? '已发送' : '点歌失败'), r.ok ? 'ok' : 'err');
+      if (r.ok) { $('song').value = ''; toast('已点播《' + name + '》'); }
+      else toast(r.msg || '点歌失败');
+    } catch (e) {
+      say('连不上电脑服务，检查黑窗口是否开着、地址口令是否正确', 'err');
+      toast('连不上服务');
+    } finally {
+      busy = false;
+      btn.disabled = false;
+      btn.querySelector('span').textContent = '发送点歌';
+      loadStatus(); loadHistory();
+    }
+  }
+
+  function connSetup() {
+    const up = prompt('电脑服务地址（公网地址.txt 里的 https 网址，或只填域名）：\n留空 = 使用同源代理模式', getUp());
+    if (up === null) return;
+    saveUp(up);
+    const k = prompt('访问口令（网址 ?key= 后面那 6 位）：', getKey());
+    if (k !== null) {
+      if (k.trim()) localStorage.setItem(KKEY, k.trim());
+      else localStorage.removeItem(KKEY);
+    }
+    if (/^http:\/\//i.test(getUp())) toast('注意：https 页面访问 http 地址可能被浏览器拦截');
+    showConn(); toast('已保存，正在重新连接…');
+    loadStatus(); loadHistory();
+  }
+
+  $('sendBtn').addEventListener('click', () => send());
+  $('song').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  $('clearInput').addEventListener('click', () => { $('song').value = ''; $('song').focus(); });
+
+  $('editQuick').addEventListener('click', () => {
+    const cur = quick().join('、');
+    const v = prompt('常用歌曲，用「、」或逗号分隔（最多 12 首）：', cur);
+    if (v === null) return;
+    const list = v.split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean).slice(0, 12);
+    saveQuick(list);
+    toast('常点清单已更新');
+  });
+
+  $('clearHist').addEventListener('click', async () => {
+    if (!confirm('清空最近点歌记录？')) return;
+    try { await api('/api/clear'); renderHistory([]); toast('已清空'); }
+    catch (e) { toast('清空失败'); }
+  });
+
+  $('modeSwitch').addEventListener('click', async () => {
+    try {
+      const r = await api('/api/mode');
+      $('modeSwitch').classList.toggle('on', r.mode !== 'search');
+      toast(r.mode === 'play' ? '已开启：自动播放第一首' : '已切换：仅搜索，不自动播放');
+    } catch (e) { toast('切换失败'); }
+  });
+
+  $('connBtn').addEventListener('click', connSetup);
+  $('upstreamRow').addEventListener('click', connSetup);
+  $('keyRow').addEventListener('click', connSetup);
+  $('testBtn').addEventListener('click', async () => {
+    try { const r = await api('/api/test'); toast(r.msg || '测试完成'); }
+    catch (e) { toast('服务未连接'); }
+  });
+  $('consoleBtn').addEventListener('click', () => {
+    const b = base();
+    if (b) window.open(b + '/console', '_blank');
+    else toast('代理模式下请用电脑本机打开 http://127.0.0.1:8765/console');
+  });
+
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+  if (ios && !window.navigator.standalone) $('iosTip').classList.add('show');
+
+  $('feedback').textContent = '云端页面 · 歌曲由你电脑上的 QQ音乐播放';
+  showConn();
+  renderQuick();
+  loadStatus(); loadHistory();
+  setInterval(loadStatus, 8000);
+  setInterval(loadHistory, 15000);
+})();
