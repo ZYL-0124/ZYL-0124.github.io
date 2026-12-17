@@ -10,16 +10,18 @@
   const QKEY = 'yuanchu.quick.v1';
   const KKEY = 'yuanchu.key';
   const UKEY = 'yuanchu.upstream';
+  const MKEY = 'yuanchu.upstream.manual';   // 手动填过地址后不再被自动同步覆盖
   let busy = false, toastTimer = null;
 
   const qp = new URLSearchParams(location.search);
   // 支持 ?key= 口令、?up=电脑服务地址、?src=公网地址.txt 里的完整网址
   if (qp.get('key')) localStorage.setItem(KKEY, qp.get('key').trim());
-  if (qp.get('up')) saveUp(qp.get('up'));
+  if (qp.get('up')) { saveUp(qp.get('up')); localStorage.setItem(MKEY, '1'); }
   if (qp.get('src')) {
     try {
       const u = new URL(qp.get('src'));
       saveUp(u.origin);
+      localStorage.setItem(MKEY, '1');
       if (u.searchParams.get('key')) localStorage.setItem(KKEY, u.searchParams.get('key').trim());
     } catch (e) { /* 忽略非法地址 */ }
   }
@@ -85,6 +87,21 @@
     $('keyVal').textContent = getKey() ? '••••••' : '未设置';
   }
 
+  // 自动发现：读固定网址上的 upstream.json（电脑端每次换隧道域名会自动更新它）
+  async function discover() {
+    if (localStorage.getItem(MKEY) === '1') return false;
+    try {
+      const r = await fetch('/upstream.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return false;
+      const j = await r.json();
+      if (!j.upstream) return false;
+      const before = getUp();
+      saveUp(j.upstream);
+      showConn();
+      return getUp() !== before;
+    } catch (e) { return false; }
+  }
+
   function renderQuick() {
     const list = quick();
     $('chips').innerHTML = list.length
@@ -130,6 +147,8 @@
       $('nowTitle').textContent = '服务未连接';
       $('setupTip').classList.add('show');
       showConn();
+      // 电脑端换了隧道域名时，自动跟随一次（地址没变就不会重复请求）
+      discover().then(ok => { if (ok) { loadStatus(); loadHistory(); } });
       return null;
     }
   }
@@ -168,6 +187,8 @@
     const up = prompt('电脑服务地址（公网地址.txt 里的 https 网址，或只填域名）：\n留空 = 使用同源代理模式', getUp());
     if (up === null) return;
     saveUp(up);
+    if (up.trim()) localStorage.setItem(MKEY, '1');   // 手动指定优先
+    else localStorage.removeItem(MKEY);               // 留空 = 回到自动同步
     const k = prompt('访问口令（网址 ?key= 后面那 6 位）：', getKey());
     if (k !== null) {
       if (k.trim()) localStorage.setItem(KKEY, k.trim());
@@ -224,7 +245,8 @@
   $('feedback').textContent = '云端页面 · 歌曲由你电脑上的 QQ音乐播放';
   showConn();
   renderQuick();
-  loadStatus(); loadHistory();
+  discover().then(() => { loadStatus(); loadHistory(); });
   setInterval(loadStatus, 8000);
   setInterval(loadHistory, 15000);
+  setInterval(() => discover().then(ok => { if (ok) { loadStatus(); loadHistory(); } }), 30000);
 })();
