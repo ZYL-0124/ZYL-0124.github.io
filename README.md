@@ -39,6 +39,12 @@ https://项目名.pages.dev/?up=https://隧道域名&key=6位口令
 
 `?src=` 支持直接粘贴 `公网地址.txt` 里的完整网址（需 URL 编码）。
 
+## 地址自动同步（推荐，手机网址永久固定）
+
+电脑端 `public.py` 每次换隧道域名时会通过 GitHub API 更新本仓库的 `upstream.json`（只含域名与更新时间，不含口令）；网页会定期读取它并自动切换上游。因此手机只需要记住**一个固定网址**，隧道怎么重连都不用手动改地址。
+
+启用条件：电脑端 `config.json` 填 `github_token`（`repo` 权限）和 `github_repo`；仓库里要有 `upstream.json`。网页「连接设置」里手动填过地址则手动优先；地址留空即回到自动同步。GitHub Pages 的 CDN 有 1~2 分钟缓存延迟。
+
 ## 电脑端
 
 电脑上运行的是另一套程序（`server.py` + `public.py`），不在本仓库内。它负责：局域网/公网 HTTP 接口、访问口令校验、Windows 无障碍接口控制 QQ音乐搜索框、双击第一首结果播放。
