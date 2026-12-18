@@ -36,7 +36,8 @@
     if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
     try { localStorage.setItem(UKEY, new URL(v).origin); } catch (e) { /* ignore */ }
   }
-  const getKey = () => localStorage.getItem(KKEY) || '';
+  const DEFAULT_KEY = 'dnl6uk';   // 免输入默认口令：本地没记住时自动带上
+  const getKey = () => localStorage.getItem(KKEY) || DEFAULT_KEY;
   const base = () => getUp();
 
   function api(p, retried) {
