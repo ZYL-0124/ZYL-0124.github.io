@@ -46,6 +46,12 @@
       .then(async r => {
         const j = await r.json().catch(() => ({}));
         if ((r.status === 401 || j.need_key) && !retried) {
+          // 已有口令却仍 401：多半是本地记住了失效的手动地址，回到自动同步后重试一次
+          if (getKey()) {
+            localStorage.removeItem(MKEY);
+            localStorage.removeItem(UKEY);
+            return discover().then(() => api(p, true));
+          }
           const v = prompt('请输入访问口令（公网地址.txt 里可查看）：', getKey());
           if (v && v.trim()) { localStorage.setItem(KKEY, v.trim()); showConn(); return api(p, true); }
           throw new Error('需要访问口令');
