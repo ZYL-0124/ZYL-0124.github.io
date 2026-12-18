@@ -42,7 +42,11 @@
 
   function api(p, retried) {
     const sep = p.indexOf('?') >= 0 ? '&' : '?';
-    return fetch(base() + p + sep + 'key=' + encodeURIComponent(getKey()), { cache: 'no-store' })
+    return fetch(base() + p + sep + 'key=' + encodeURIComponent(getKey()), {
+      cache: 'no-store',
+      // ngrok 免费静态域名会给浏览器请求插一个「Visit Site」拦截页，带此头直接放行
+      headers: { 'ngrok-skip-browser-warning': '1' }
+    })
       .then(async r => {
         const j = await r.json().catch(() => ({}));
         if ((r.status === 401 || j.need_key) && !retried) {
