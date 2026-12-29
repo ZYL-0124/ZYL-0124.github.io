@@ -128,6 +128,7 @@
           '<div class="hist-item" data-n="' + esc(x.name) + '">' +
           '<span class="hist-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
           '<span class="hist-name">' + esc(x.name) + '</span>' +
+          (x.priority ? '<span class="prio-tag">优先</span>' : '') +
           '<span class="hist-time">' + esc(x.time) + '</span>' +
           '<svg class="hist-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></div>').join('')
       : '<div class="empty">还没有点过歌，试着点上面第一首</div>';
@@ -146,6 +147,8 @@
       $('nowSub').textContent = s.qqmusic ? 'QQ音乐 · 电脑端' : '请先在电脑上打开 QQ音乐';
       $('nowCard').classList.toggle('playing', !!title);
       $('modeSwitch').classList.toggle('on', s.mode !== 'search');
+      if ($('modeLabel')) $('modeLabel').textContent = s.mode === 'play' ? '自动播放第一首'
+        : (s.mode === 'search' ? '仅搜索，不点歌' : '普通排队 + 优先插队');
       $('uiaVal').textContent = s.uia ? '无障碍接口' : '坐标模拟';
       $('chanVal').textContent = 'Cloudflare · ' + location.host;
       $('setupTip').classList.remove('show');
@@ -169,19 +172,20 @@
     catch (e) { $('history').innerHTML = '<div class="empty">历史读取失败</div>'; }
   }
 
-  async function send(name) {
+  async function send(name, priority) {
     name = (name == null ? $('song').value : name).trim();
     if (!name) { say('先输入歌名', 'err'); $('song').focus(); return; }
     if (busy) return;
     busy = true;
-    const btn = $('sendBtn');
+    const btn = $('sendBtn'), pbtn = $('priorityBtn');
     btn.disabled = true;
+    if (pbtn) pbtn.disabled = true;
     btn.querySelector('span').textContent = '正在点歌…';
-    say('正在让 QQ音乐搜索《' + name + '》…', 'load');
+    say((priority ? '正在优先插队《' : '正在让 QQ音乐搜索《') + name + '》…', 'load');
     try {
-      const r = await api('/api/song?name=' + encodeURIComponent(name));
+      const r = await api('/api/song?name=' + encodeURIComponent(name) + (priority ? '&priority=1' : ''));
       say(r.msg || (r.ok ? '已发送' : '点歌失败'), r.ok ? 'ok' : 'err');
-      if (r.ok) { $('song').value = ''; toast('已点播《' + name + '》'); }
+      if (r.ok) { $('song').value = ''; toast(r.msg || ((priority ? '已优先插队《' : '已排队《') + name + '》')); }
       else toast(r.msg || '点歌失败');
     } catch (e) {
       say('连不上电脑服务，检查黑窗口是否开着、地址口令是否正确', 'err');
@@ -189,7 +193,8 @@
     } finally {
       busy = false;
       btn.disabled = false;
-      btn.querySelector('span').textContent = '发送点歌';
+      if (pbtn) pbtn.disabled = false;
+      btn.querySelector('span').textContent = '发送点歌（排队）';
       loadStatus(); loadHistory();
     }
   }
@@ -211,6 +216,7 @@
   }
 
   $('sendBtn').addEventListener('click', () => send());
+  if ($('priorityBtn')) $('priorityBtn').addEventListener('click', () => send(null, true));
   $('song').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
   $('clearInput').addEventListener('click', () => { $('song').value = ''; $('song').focus(); });
 
@@ -233,7 +239,7 @@
     try {
       const r = await api('/api/mode');
       $('modeSwitch').classList.toggle('on', r.mode !== 'search');
-      toast(r.mode === 'play' ? '已开启：自动播放第一首' : '已切换：仅搜索，不自动播放');
+      toast(r.msg || '模式已切换');
     } catch (e) { toast('切换失败'); }
   });
 
@@ -253,7 +259,7 @@
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
   if (ios && !window.navigator.standalone) $('iosTip').classList.add('show');
 
-  $('feedback').textContent = '云端页面 · 歌曲由你电脑上的 QQ音乐播放';
+  $('feedback').textContent = '云端页面 · 普通点歌排队，优先点歌插到下一首';
   showConn();
   renderQuick();
   discover().then(() => { loadStatus(); loadHistory(); });
