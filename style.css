@@ -101,6 +101,15 @@ body{
 .primary:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(139,184,226,.42)}
 .primary:active{transform:translateY(0)}
 .primary:disabled{opacity:.65;cursor:wait;transform:none}
+.prio-btn{width:100%;border:1px solid rgba(143,185,228,.6);background:linear-gradient(135deg,#f3f9ff,#eaf3ff);
+  color:#5b86b5;border-radius:18px;padding:12px;margin-top:9px;cursor:pointer;font-family:inherit;
+  font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s}
+.prio-btn svg{width:16px;height:16px}
+.prio-btn:hover{background:#e4f0ff;transform:translateY(-1px)}
+.prio-btn:active{transform:translateY(0)}
+.prio-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.prio-tag{font-size:10.5px;color:#5b86b5;background:#eaf3ff;border-radius:8px;padding:2px 7px;flex:none}
+
 .feedback{margin-top:13px;font-size:12.5px;line-height:1.7;color:var(--ink-3);min-height:19px}
 .feedback.ok{color:#5fa88f}.feedback.err{color:#c98b8b}.feedback.load{color:var(--blue-deep)}
 
