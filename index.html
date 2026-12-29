@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/icon.svg">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 <title>远处点歌 · 手机点歌台</title>
 <style>
   .set-row.tap { cursor: pointer; }
@@ -29,7 +29,7 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/></svg></span>
-      <div><h1>远处点歌</h1><p>让手机替你按播放键</p></div>
+      <div><h1>远处点歌</h1><p>点歌排队，也能加急插队</p></div>
     </div>
     <span class="chip" id="statusChip"><i></i><span id="statusText">连接中</span></span>
   </header>
@@ -52,8 +52,9 @@
       <input id="song" type="text" placeholder="歌名 / 歌手，例如：晴天" autocomplete="off" maxlength="80">
       <button class="x-btn" id="clearInput" aria-label="清空">×</button>
     </div>
-    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg><span>发送点歌</span></button>
-    <div class="feedback" id="feedback">输入歌名，让电脑上的 QQ音乐播放</div>
+    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg><span>发送点歌（排队）</span></button>
+    <button class="prio-btn" id="priorityBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>优先点歌 · 插到下一首</span></button>
+    <div class="feedback" id="feedback">输入歌名；普通点歌排队，点「优先点歌」插到下一首</div>
   </section>
 
   <section class="card">
@@ -69,7 +70,7 @@
   <section class="card settings">
     <div class="section-label">设置</div>
     <div class="set-row">
-      <span class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2.2" fill="#f7fbff"/><circle cx="15" cy="16" r="2.2" fill="#f7fbff"/></svg>自动播放第一首</span>
+      <span class="k" id="modeLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2.2" fill="#f7fbff"/><circle cx="15" cy="16" r="2.2" fill="#f7fbff"/></svg>普通排队 + 优先插队</span>
       <button class="switch on" id="modeSwitch" aria-label="切换播放模式"></button>
     </div>
     <div class="set-row tap" id="upstreamRow">
@@ -100,6 +101,6 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="/app.js?v=4"></script>
+<script src="/app.js?v=5"></script>
 </body>
 </html>
