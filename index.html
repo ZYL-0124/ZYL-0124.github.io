@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/icon.svg">
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 <title>远处点歌 · 手机点歌台</title>
 <style>
   .set-row.tap { cursor: pointer; }
@@ -51,10 +51,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
       <input id="song" type="text" placeholder="歌名 / 歌手，例如：晴天" autocomplete="off" maxlength="80">
       <button class="x-btn" id="clearInput" aria-label="清空">×</button>
+      <div class="cand-dd" id="candDD">
+        <div class="cand-head"><span id="candCount"></span><span>选版本</span></div>
+        <div id="candList"></div>
+      </div>
     </div>
-    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13M12 6l6 6-6 6"/></svg><span>发送点歌（排队）</span></button>
-    <button class="prio-btn" id="priorityBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>优先点歌 · 插到下一首</span></button>
-    <div class="feedback" id="feedback">输入歌名；普通点歌排队，点「优先点歌」插到下一首</div>
+    <button class="primary" id="sendBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg><span>搜一下</span></button>
+    <div class="feedback" id="feedback">输入歌名，点「搜一下」选版本点歌（排队或优先插队）</div>
   </section>
 
   <section class="card">
@@ -101,15 +104,6 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="/app.js?v=6"></script>
-  <div class="cand-mask" id="candPanel">
-    <div class="cand-card">
-      <div class="cand-head">
-        <b id="candTitle">选一个版本</b>
-        <button class="cand-close" id="candClose" aria-label="关闭">&times;</button>
-      </div>
-      <div class="cand-list" id="candList"></div>
-    </div>
-  </div>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
