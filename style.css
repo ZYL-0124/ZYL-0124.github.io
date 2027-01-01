@@ -166,3 +166,26 @@ footer{text-align:center;font-size:11px;color:#bcccdc;letter-spacing:1px;padding
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (min-width:700px){.app{padding-top:40px}body{background-attachment:fixed}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ── 候选选择面板 ── */
+.cand-mask{position:fixed;inset:0;background:rgba(214,232,247,.55);backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);display:none;z-index:60;padding:18px;align-items:flex-end;justify-content:center}
+.cand-mask.show{display:flex}
+.cand-card{width:100%;max-width:430px;background:#fff;border-radius:26px;padding:18px 16px 12px;
+  box-shadow:0 18px 50px rgba(90,130,170,.25);max-height:72vh;display:flex;flex-direction:column;animation:popIn .22s ease}
+@keyframes popIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.cand-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cand-head b{font-size:15px;color:#3d5a78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.cand-close{border:none;background:#eef5fb;color:#5b86b5;width:30px;height:30px;border-radius:10px;
+  font-size:16px;line-height:1;cursor:pointer;flex:none;margin-left:10px}
+.cand-list{overflow-y:auto;padding-bottom:4px}
+.cand-item{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid #eef4fa}
+.cand-item:last-child{border-bottom:none}
+.cand-idx{font-size:11px;color:#a8b9cb;width:20px;flex:none}
+.cand-name{font-size:13.5px;color:#33506e;flex:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cand-singer{font-size:11.5px;color:#7f9dbb;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.cand-btns{display:flex;gap:6px;flex:none}
+.cand-queue,.cand-prio{border:none;border-radius:10px;padding:7px 11px;font-size:12px;font-family:inherit;cursor:pointer;transition:.15s}
+.cand-queue{background:#eef5fb;color:#5b86b5}
+.cand-prio{background:linear-gradient(135deg,#5b9be0,#7ab2ec);color:#fff}
+.cand-queue:active,.cand-prio:active{transform:scale(.94)}
