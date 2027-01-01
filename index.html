@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/icon.svg">
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 <title>远处点歌 · 手机点歌台</title>
 <style>
   .set-row.tap { cursor: pointer; }
@@ -101,6 +101,15 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="/app.js?v=5"></script>
+<script src="/app.js?v=6"></script>
+  <div class="cand-mask" id="candPanel">
+    <div class="cand-card">
+      <div class="cand-head">
+        <b id="candTitle">选一个版本</b>
+        <button class="cand-close" id="candClose" aria-label="关闭">&times;</button>
+      </div>
+      <div class="cand-list" id="candList"></div>
+    </div>
+  </div>
 </body>
 </html>
