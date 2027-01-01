@@ -172,16 +172,64 @@
     catch (e) { $('history').innerHTML = '<div class="empty">历史读取失败</div>'; }
   }
 
-  async function send(name, priority) {
-    name = (name == null ? $('song').value : name).trim();
-    if (!name) { say('先输入歌名', 'err'); $('song').focus(); return; }
-    if (busy) return;
-    busy = true;
+  // ── 候选点歌：先在 QQ音乐里搜出列表，手机上选版本，再精确点选 ──
+  function lockUI(on, label) {
     const btn = $('sendBtn'), pbtn = $('priorityBtn');
-    btn.disabled = true;
-    if (pbtn) pbtn.disabled = true;
-    btn.querySelector('span').textContent = '正在点歌…';
-    say((priority ? '正在优先插队《' : '正在让 QQ音乐搜索《') + name + '》…', 'load');
+    btn.disabled = on;
+    if (pbtn) pbtn.disabled = on;
+    btn.querySelector('span').textContent = on ? (label || '正在点歌…') : '发送点歌（排队）';
+  }
+
+  function closeCands() {
+    $('candPanel').classList.remove('show');
+    $('candList').innerHTML = '';
+    busy = false;
+    lockUI(false);
+  }
+
+  function renderCands(name, cands) {
+    const list = $('candList');
+    $('candTitle').textContent = '《' + name + '》· 选一个版本';
+    list.innerHTML = cands.map(c =>
+      '<div class="cand-item">' +
+      '<span class="cand-idx">' + String(c.i).padStart(2, '0') + '</span>' +
+      '<span class="cand-name">' + esc(c.name) + '</span>' +
+      '<span class="cand-singer">' + esc(c.singer) + '</span>' +
+      '<span class="cand-btns">' +
+      '<button class="cand-queue" data-i="' + c.i + '">排队</button>' +
+      '<button class="cand-prio" data-i="' + c.i + '">优先</button>' +
+      '</span></div>').join('');
+    list.querySelectorAll('.cand-queue').forEach(b =>
+      b.addEventListener('click', () => choose(+b.dataset.i, false)));
+    list.querySelectorAll('.cand-prio').forEach(b =>
+      b.addEventListener('click', () => choose(+b.dataset.i, true)));
+    $('candPanel').classList.add('show');
+    list.scrollTop = 0;
+  }
+
+  async function choose(i, priority) {
+    closeCands();          // 会把 busy 复位，下面重新锁定
+    busy = true;
+    lockUI(true, '正在点歌…');
+    say(priority ? '正在优先插队…' : '正在按你选的版本点歌…', 'load');
+    try {
+      const r = await api('/api/choose?i=' + i + (priority ? '&priority=1' : ''));
+      say(r.msg || (r.ok ? '已点歌' : '点选失败'), r.ok ? 'ok' : 'err');
+      if (r.ok) { $('song').value = ''; toast(r.msg || '已点歌'); }
+      else toast(r.msg || '点选失败');
+    } catch (e) {
+      say('连不上电脑服务，检查黑窗口是否开着、地址口令是否正确', 'err');
+      toast('连不上服务');
+    } finally {
+      busy = false;
+      lockUI(false);
+      loadStatus(); loadHistory();
+    }
+  }
+
+  // 直接点歌（只有 1 条候选 / 候选功能不可用时的原逻辑）
+  async function doDirect(name, priority) {
+    say((priority ? '正在优先插队《' : '正在让 QQ音乐点《') + name + '》…', 'load');
     try {
       const r = await api('/api/song?name=' + encodeURIComponent(name) + (priority ? '&priority=1' : ''));
       say(r.msg || (r.ok ? '已发送' : '点歌失败'), r.ok ? 'ok' : 'err');
@@ -190,11 +238,31 @@
     } catch (e) {
       say('连不上电脑服务，检查黑窗口是否开着、地址口令是否正确', 'err');
       toast('连不上服务');
+    }
+  }
+
+  async function send(name, priority) {
+    name = (name == null ? $('song').value : name).trim();
+    if (!name) { say('先输入歌名', 'err'); $('song').focus(); return; }
+    if (busy) return;
+    busy = true;
+    lockUI(true, '正在搜索候选…');
+    say('正在让 QQ音乐搜索《' + name + '》…', 'load');
+    try {
+      const r = await api('/api/candidates?name=' + encodeURIComponent(name));
+      if (r.ok && r.cands && r.cands.length >= 2) {
+        renderCands(name, r.cands);
+        say('选一个版本，再选排队还是优先', 'ok');
+        return;                 // 面板开着保持锁定，选完或关闭时解锁
+      }
+      await doDirect(name, priority);   // 0/1 条候选 → 直接点
+    } catch (e) {
+      await doDirect(name, priority);   // 候选接口挂了 → 回退老逻辑
     } finally {
-      busy = false;
-      btn.disabled = false;
-      if (pbtn) pbtn.disabled = false;
-      btn.querySelector('span').textContent = '发送点歌（排队）';
+      if (!$('candPanel') || !$('candPanel').classList.contains('show')) {
+        busy = false;
+        lockUI(false);
+      }
       loadStatus(); loadHistory();
     }
   }
@@ -216,6 +284,7 @@
   }
 
   $('sendBtn').addEventListener('click', () => send());
+  if ($('candClose')) $('candClose').addEventListener('click', closeCands);
   if ($('priorityBtn')) $('priorityBtn').addEventListener('click', () => send(null, true));
   $('song').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
   $('clearInput').addEventListener('click', () => { $('song').value = ''; $('song').focus(); });
